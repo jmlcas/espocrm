@@ -1,62 +1,35 @@
 services:
 
-  mysql:
+  espocrm-db:
     image: mariadb:latest
-    container_name: mysql
+    container_name: espocrm-db
     environment:
-      MYSQL_ROOT_PASSWORD: root_password
       MYSQL_DATABASE: espocrm
       MYSQL_USER: espocrm
-      MYSQL_PASSWORD: database_password
+      MYSQL_PASSWORD: p4ssw0rd
+      MYSQL_ROOT_PASSWORD: p4ssw0rd
     expose:
       - "3306"
     volumes:
-      - ./mysql:/var/lib/mysql
+      - ./espocrm-db:/var/lib/mysql
     restart: unless-stopped
 
   espocrm:
     image: espocrm/espocrm:latest
     container_name: espocrm
     environment:
-      ESPOCRM_DATABASE_PLATFORM: Mysql
-      ESPOCRM_DATABASE_HOST: mysql
+      ESPOCRM_DATABASE_HOST: espocrm-db
       ESPOCRM_DATABASE_USER: espocrm
-      ESPOCRM_DATABASE_PASSWORD: database_password
+      ESPOCRM_DATABASE_PASSWORD: p4ssw0rd
       ESPOCRM_ADMIN_USERNAME: admin
       ESPOCRM_ADMIN_PASSWORD: p4ssw0rd
       ESPOCRM_SITE_URL: "http://localhost:8200"
     volumes:
-      - ./espocrm:/var/www/html
+      - ./espocrm-data:/var/www/html/data
+      - ./espocrm-custom:/var/www/html/custom
+      - ./espocrm-custom-client:/var/www/html/client/custom      
     restart: unless-stopped
     depends_on:
-      - mysql
+      - espocrm-db
     ports:
       - "8200:80"
-
-  espocrm-daemon:
-    image: espocrm/espocrm:latest
-    container_name: espocrm-daemon
-    volumes:
-      - ./espocrm:/var/www/html
-    restart: unless-stopped
-    depends_on:
-      - espocrm
-    entrypoint: docker-daemon.sh
-
-  espocrm-websocket:
-    image: espocrm/espocrm:latest
-    container_name: espocrm-websocket
-    environment:
-      ESPOCRM_CONFIG_USE_WEB_SOCKET: "true"
-      ESPOCRM_CONFIG_WEB_SOCKET_URL: "ws://localhost:8081"
-      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBSCRIBER_DSN: "tcp://*:7777"
-      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBMISSION_DSN: "tcp://espocrm-websocket:7777"
-    volumes:
-      - ./espocrm:/var/www/html
-    restart: unless-stopped
-    depends_on:
-      - espocrm
-    entrypoint: docker-websocket.sh
-    ports:
-      - "8081:8200"
-
